@@ -590,12 +590,14 @@
     display: grid;
     place-items: center;
   }
+  /* LA CARTE DE « CAMPEMENT » GARDE SON FOND BLANC (03/12) — « garder le fond
+     blanc initial des images, le même format que l'écran de l'animateur avec
+     les coins arrondis ». Ni inversion ni fusion : la plaque, l'arrondi et
+     l'ombre de `.cpcarte` (app.css) s'appliquent tels quels, comme en console. */
   .st-cpcarte {
     width: min(100cqw, 100cqh);
-    background: none;
-    box-shadow: none;
   }
-  /* LA CARTE NUE, À L'ANTENNE — pour « Frontières » et « Campement ».
+  /* LA CARTE NUE, À L'ANTENNE — pour « Frontières » seulement.
      Les cartes fournies sont un tracé noir sur fond blanc, sans transparence :
      posées telles quelles sur la nuit du stream, elles font un carré blanc. On
      les AFFICHE inversées (le fichier, lui, n'est pas touché) : le blanc devient
@@ -603,7 +605,7 @@
      transparent — il ne reste que le contour, clair, sur le fond de l'antenne.
      La rotation de teinte d'un demi-tour rend au point rouge de la ville sa
      couleur, que l'inversion seule aurait changée en cyan. */
-  .st-fr__carte img, .st-cpcarte .cpcarte__image {
+  .st-fr__carte img {
     filter: invert(1) hue-rotate(180deg);
     mix-blend-mode: screen;
   }

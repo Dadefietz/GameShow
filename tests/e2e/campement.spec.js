@@ -27,6 +27,25 @@ const { PNG } = require('pngjs');
 
 test.setTimeout(180_000);
 
+// L'HABIT DE LA CARTE (03/12) — « garder le fond blanc initial des images,
+// le même format que l'écran de l'animateur avec les coins arrondis ».
+const habit = (el) => {
+  const c = getComputedStyle(el); const i = getComputedStyle(el.querySelector('img'));
+  return { fond: c.backgroundColor, arrondi: c.borderRadius, filtre: i.filter, fusion: i.mixBlendMode };
+};
+async function habitDeConsole(carte, console_) {
+  const style = await carte.evaluate(habit);
+  expect(style.filtre, 'l’image est retouchée à l’antenne').toBe('none');
+  expect(style.fusion, 'l’image est fondue dans la nuit').toBe('normal');
+  expect(style.fond, 'la plaque blanche manque').not.toBe('rgba(0, 0, 0, 0)');
+  expect(style.arrondi, 'les coins ne sont pas arrondis').not.toBe('0px');
+  if (console_) {
+    const ref = await console_.evaluate(habit);
+    expect(style.fond, 'pas la plaque de la console').toBe(ref.fond);
+    expect(style.arrondi, 'pas les coins de la console').toBe(ref.arrondi);
+  }
+}
+
 const JEU = 'Campement du contrôle';
 const VRAIE = VILLES_CAMPEMENT.find((v) => v.id === 'c054');
 const AUTRE = VILLES_CAMPEMENT.find((v) => v.id === 'c002');
@@ -133,6 +152,8 @@ test.describe('Campement', () => {
       .toHaveText('Le Cercle essaie de retrouver le campement : Gaule – Lutèce');
     const grande = await stream.getByTestId('stream-cp-carte').boundingBox();
     expect(grande.height, 'la carte est trop petite à l’antenne').toBeGreaterThan(400);
+    // PENDANT LE JEU AUSSI, le fond blanc d'origine et les coins arrondis (03/12).
+    await habitDeConsole(stream.getByTestId('stream-cp-carte'));
 
     // LA CARTE RÉPONSE N'EST CHARGÉE NULLE PART : elle porte le point rouge.
     const nomReponse = VRAIE.reponse.replace('/cartes/', '');
@@ -255,15 +276,10 @@ test.describe('Campement', () => {
     await expect(stream.getByTestId('stream-cp-tranches-hors')).toHaveAttribute('data-n', '1');
     await expect(stream.getByTestId('voix-plateau')).not.toBeEmpty();
     await expect(stream.getByTestId('question-text')).toHaveText('Le campement était ici : Gaule – Lutèce');
-    // PAS DE CARRÉ DERRIÈRE LA CARTE À L'ANTENNE (19/11) : ni plaque, ni le fond
-    // blanc de l'image — inversée et fondue dans la nuit du stream.
-    const style = await stream.getByTestId('stream-cp-reponse').evaluate((el) => {
-      const c = getComputedStyle(el); const i = getComputedStyle(el.querySelector('img'));
-      return { fond: c.backgroundColor, filtre: i.filter, fusion: i.mixBlendMode };
-    });
-    expect(style.fond).toBe('rgba(0, 0, 0, 0)');
-    expect(style.filtre).toContain('invert');
-    expect(style.fusion).toBe('screen');
+    // LA CARTE GARDE SON FOND BLANC À L'ANTENNE (03/12), au format de la console :
+    // la même plaque, les mêmes coins arrondis, l'image ni inversée ni fondue —
+    // pendant le jeu comme au dévoilement.
+    await habitDeConsole(stream.getByTestId('stream-cp-reponse'), h.getByTestId('cp-hote-carte'));
     const carteRev = await stream.getByTestId('stream-cp-reponse').boundingBox();
     expect(carteRev.y + carteRev.height, 'la carte sort de la scène').toBeLessThanOrEqual(1080);
     expect(carteRev.height, 'la carte a rétréci à la révélation').toBeGreaterThan(400);
