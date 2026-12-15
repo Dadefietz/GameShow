@@ -1464,9 +1464,28 @@
   /* LA MUSIQUE D'AMBIANCE — son panneau garde la forme des menus de la barre,
      avec un interrupteur et un curseur au lieu d'une liste. */
   .musique { gap: var(--sp-3); padding: var(--sp-3); min-width: 300px; }
+  /* Le panneau musique montre toutes ses musiques d'un coup (14/12) : changer
+     de musique en direct ne doit pas demander de faire défiler. */
+  .exit-menu__pop.musique { max-height: calc(100dvh - 96px); }
   .musique__ligne { display: grid; grid-template-columns: auto 1fr 3ch; align-items: center; gap: var(--sp-3); }
   .musique__volume { width: 100%; accent-color: var(--c-flame); }
   .musique__valeur { font: 500 var(--fs-200) / 1 var(--f-mono); color: var(--c-ink-2); text-align: right; }
+  /* LE CHOIX DE LA MUSIQUE (10/12) — une liste à choix unique, des titres
+     seuls. La choisie porte la couleur du feu, comme l'interrupteur allumé. */
+  .musique__morceaux { display: grid; gap: var(--sp-1); }
+  .musique__morceau {
+    text-align: left;
+    padding: var(--sp-2) var(--sp-3);
+    border: 1px solid transparent;
+    border-radius: var(--r-s);
+    background: none;
+    color: var(--c-ink);
+    font: 500 var(--fs-300) / 1.2 var(--f-ui);
+    cursor: pointer;
+  }
+  .musique__morceau:hover { background: var(--c-surface); }
+  .musique__morceau:focus-visible { outline: 2px solid var(--c-flame); outline-offset: 1px; }
+  .musique__morceau.is-choisi { border-color: var(--c-flame); background: var(--c-surface); }
   /* Note NEUTRE, à ne pas confondre avec `.exit-menu__consequence` : celle-ci
      rassure (le salon reste ouvert), l'autre alerte (elle est lavée de rouge). */
   .exit-menu__note {

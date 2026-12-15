@@ -66,7 +66,7 @@ export function useGame(token) {
   const [serverError, setServerError] = useState(null);   // erreur signalée par le serveur (host:error)
   // LA MUSIQUE D'AMBIANCE — son réglage, tel que le serveur le tient. Seuls
   // l'animateur et le stream le reçoivent : c'est le canal du staff.
-  const [musique, setMusique] = useState(null);           // { active, volume }
+  const [musique, setMusique] = useState(null);           // { active, volume, morceau }
   const [perimee, setPerimee] = useState(false);          // le serveur sert un code plus récent
   // « CUEILLETTE » À LA RÉVÉLATION — RETENU ICI, ET NON DANS LES ÉCRANS (11/10).
   // Les écrans de la révélation n'existent qu'une fois la manche arrivée. Écoutés

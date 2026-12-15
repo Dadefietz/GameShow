@@ -29,6 +29,7 @@ import { getServiceClient } from './supabase.js';
 import * as banksStore from './store.js';
 import * as engine from './engine.js';
 import { lireVersionClient } from './version-client.js';
+import { MORCEAU_PAR_DEFAUT, morceauAdmis } from './musiques.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -1189,13 +1190,15 @@ io.on('connection', (socket) => {
   socket.on('host:backToLobby', () => { const r = requireRoom(socket); if (isHost(socket, r)) engine.backToLobby(io, r); });
   // Fermer le salon : le supprime (mémoire + mapping propriétaire), notifie les joueurs.
   // L'animateur reste authentifié et pourra rouvrir un salon neuf.
-  // LA MUSIQUE D'AMBIANCE — marche/arrêt et volume, de la console au stream.
-  // Le réglage est BLANCHI ici : un volume venu du réseau est borné à 0-100 et
-  // arrondi, un interrupteur est un booléen ou n'est rien.
-  socket.on('host:musique', ({ active, volume } = {}) => {
+  // LA MUSIQUE D'AMBIANCE — marche/arrêt, volume et morceau, de la console au
+  // stream. Le réglage est BLANCHI ici : un volume venu du réseau est borné à
+  // 0-100 et arrondi, un interrupteur est un booléen ou n'est rien, un morceau
+  // est l'un de ceux du catalogue ou n'est rien.
+  socket.on('host:musique', ({ active, volume, morceau } = {}) => {
     const r = requireRoom(socket); if (!isHost(socket, r)) return;
-    const suivante = { ...r.musique };
+    const suivante = { morceau: MORCEAU_PAR_DEFAUT, ...r.musique };
     if (typeof active === 'boolean') suivante.active = active;
+    if (typeof morceau === 'string' && morceauAdmis(morceau)) suivante.morceau = morceau;
     if (Number.isFinite(Number(volume)) && volume !== null && volume !== '') {
       suivante.volume = Math.max(0, Math.min(100, Math.round(Number(volume))));
     }

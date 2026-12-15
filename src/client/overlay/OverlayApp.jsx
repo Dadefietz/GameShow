@@ -1727,18 +1727,21 @@ function usePastilleGeometrie(phase) {
 
 // LA MUSIQUE D'AMBIANCE — un seul lecteur pour toute la vie du stream, réglé à
 // chaque changement venu de la console. Voir `shared/musique.js`.
+// `morceau` : celui qui SONNE (une fois téléchargé et décodé), dit à l'écran
+// pour les contrôles.
 function useMusiqueDuCamp(reglage) {
   const lecteur = useRef(null);
   const [prete, setPrete] = useState(false);
   const [son, setSon] = useState(null);
+  const [morceau, setMorceau] = useState(null);
   useEffect(() => {
-    lecteur.current = lecteurDeMusique(window, () => setPrete(true), setSon);
+    lecteur.current = lecteurDeMusique(window, () => setPrete(true), setSon, setMorceau);
     return () => lecteur.current?.arreter();
   }, []);
   useEffect(() => {
     if (reglage) lecteur.current?.regler(reglage);
-  }, [reglage?.active, reglage?.volume]);
-  return { prete, son };
+  }, [reglage?.active, reglage?.volume, reglage?.morceau]);
+  return { prete, son, morceau };
 }
 
 export function OverlayApp() {
@@ -1782,7 +1785,8 @@ export function OverlayApp() {
       data-musique={g.musique ? (g.musique.active ? 'joue' : 'coupee') : undefined}
       data-musique-volume={g.musique?.volume}
       data-musique-prete={musiqueLue.prete ? 'oui' : undefined}
-      data-musique-son={musiqueLue.son || undefined}>
+      data-musique-son={musiqueLue.son || undefined}
+      data-musique-morceau={musiqueLue.morceau || undefined}>
       <div className={`stream${inRound && !ended ? ' stream--question' : ''}`} data-state={ended ? 'ended' : 'live'}>
         {/* L'ANNONCE passe AVANT l'attente : le cercle et le public doivent voir
             le jingle au même instant, pas l'un le jeu et l'autre le salon. */}

@@ -15,6 +15,7 @@ import { openHost } from './helpers.js';
 import { terminerPartie } from './cloture.js';
 
 test('la musique joue sur le stream, et la console la règle', async ({ browser }) => {
+  test.setTimeout(90_000);
   const hote = await openHost(browser);
   const stream = await hote.ctx.newPage();
   const fichiers = [];
@@ -49,6 +50,29 @@ test('la musique joue sur le stream, et la console la règle', async ({ browser 
   await hote.page.getByTestId('musique-interrupteur').click();
   await expect(stream.getByTestId('stream-fit')).toHaveAttribute('data-musique', 'joue');
   await expect(stream.getByTestId('stream-fit')).toHaveAttribute('data-musique-prete', 'oui', { timeout: 15_000 });
+
+  // LES SIX MUSIQUES (10/12). D'office, la première — décodée, pas seulement
+  // demandée. La console ne montre que des titres.
+  const fit = stream.getByTestId('stream-fit');
+  const panneau = hote.page.locator('.musique');
+  await expect(hote.page.getByTestId('musique-morceau-clairiere')).toHaveAttribute('aria-checked', 'true');
+  await expect(fit).toHaveAttribute('data-musique-morceau', 'clairiere', { timeout: 15_000 });
+  await expect(hote.page.getByRole('radio')).toHaveText(['La Clairière', 'Le Sentier', 'Les Braises', 'Le Conte', 'Sous les étoiles', 'Feu de camp']);
+  expect(await panneau.evaluate((e) => e.scrollHeight > e.clientHeight + 1), 'il faut défiler pour voir les musiques').toBe(false);
+  // L'animateur choisit « Le Conte » : le stream le télécharge, le décode, et
+  // c'est lui qui sonne.
+  await hote.page.getByTestId('musique-morceau-conte').click();
+  await expect(hote.page.getByTestId('musique-morceau-conte')).toHaveAttribute('aria-checked', 'true');
+  await expect(fit, 'la musique choisie n’a pas pris la place de la précédente').toHaveAttribute('data-musique-morceau', 'conte', { timeout: 15_000 });
+  expect(fichiers.filter((x) => x === 200).length, 'le second fichier n’a pas été servi').toBeGreaterThanOrEqual(2);
+  // Le stream rechargé reprend LA MUSIQUE choisie, pas la première.
+  await stream.reload();
+  await expect(stream.getByTestId('stream-fit')).toHaveAttribute('data-musique-morceau', 'conte', { timeout: 15_000 });
+  // Chaque fichier du catalogue est servi.
+  for (const id of ['clairiere', 'sentier', 'braises', 'conte', 'etoiles', 'feu-de-camp']) {
+    const r = await stream.request.get(`/audio/${id}.mp3`);
+    expect(r.status(), `/audio/${id}.mp3`).toBe(200);
+  }
 
   await terminerPartie(hote.page);
   await hote.ctx.close();

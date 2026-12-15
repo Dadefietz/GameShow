@@ -1,6 +1,7 @@
 // Gestion des salons — état ÉPHÉMÈRE en mémoire (jamais en base). Source de vérité du jeu.
 import { customAlphabet } from 'nanoid';
 import { config } from './config.js';
+import { MORCEAU_PAR_DEFAUT } from './musiques.js';
 
 // Code de salon : 5 caractères non ambigus (ni 0/O ni 1/I).
 const codeGen = customAlphabet('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 5);
@@ -47,11 +48,12 @@ export class RoomManager {
       // backToLobby) : elle permet de savoir si un résultat mémorisé appartient
       // à la manche en cours ou à un souvenir périmé (restitution, R12).
       roundSeq: 0,
-      // LA MUSIQUE D'AMBIANCE DU STREAM (30/09) — « Feu de camp », en boucle.
-      // Allumée d'office, à mi-volume : c'est l'ambiance du cercle, et
-      // l'animateur la règle depuis sa console. Elle vit sur le SALON pour qu'un
-      // stream rechargé retrouve le réglage au lieu de repartir à fond.
-      musique: { active: true, volume: 50 },
+      // LA MUSIQUE D'AMBIANCE DU STREAM (30/09) — allumée d'office, à
+      // mi-volume : c'est l'ambiance du cercle, et l'animateur la règle depuis sa
+      // console. Elle vit sur le SALON pour qu'un stream rechargé retrouve le
+      // réglage au lieu de repartir à fond. Depuis le 10/12, six musiques au
+      // choix ; la première d'office (voir `musiques.js`).
+      musique: { active: true, volume: 50, morceau: MORCEAU_PAR_DEFAUT },
       // La séance : les questions déjà jouées (pas de répétition dans un salon)
       // et les files de chaque jeu. L'ordre est TOUJOURS tiré au sort : le
       // réglage d'ordre et la sélection manuelle ont disparu le 26/09.

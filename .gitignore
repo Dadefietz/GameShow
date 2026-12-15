@@ -32,3 +32,6 @@ PHOTO-*.jpg
 design-board-standalone.html
 
 design/audio/echantillons/
+
+# Rendus MuseScore des musiques (cache, régénérable : node design/audio/musiques.mjs)
+design/audio/rendus/

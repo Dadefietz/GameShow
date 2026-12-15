@@ -32,6 +32,7 @@ import { usePhraseDeManche } from '../shared/voix-hooks.js';
 import { Visage } from '../shared/Visage.jsx';
 import { NOM_DU_JEU } from '../shared/marque.js';
 import { Coeur } from '../shared/Coeur.jsx';
+import { MORCEAUX, morceauVoulu } from '../shared/musique.js';
 import './host.css';
 
 const fmt = (n) => Number(n || 0).toLocaleString('fr-FR');
@@ -274,6 +275,9 @@ function CommandeMusique({ g }) {
 
   if (!m) return null;
   const active = !!m.active;
+  // LA MUSIQUE CHOISIE (10/12, épurée le 14/12 : « je souhaite juste que
+  // l'animateur sélectionne une musique ou une autre ») — des titres, rien d'autre.
+  const choisi = morceauVoulu(m);
   return (
     <div className="exit-menu" ref={ref} data-testid="commande-musique">
       <button className={`button ${active ? '' : 'button--quiet'}`} type="button" aria-haspopup="dialog"
@@ -283,7 +287,6 @@ function CommandeMusique({ g }) {
       </button>
       {open ? (
         <div className="exit-menu__pop musique" role="dialog" aria-label="Musique d'ambiance">
-          <p className="exit-menu__note">« Feu de camp », en boucle. Elle joue sur le stream — la salle l'entend par lui.</p>
           <button className={`button ${active ? 'button--primary' : 'button--quiet'}`} type="button"
             role="switch" aria-checked={active} data-testid="musique-interrupteur"
             onClick={() => g.emit('host:musique', { active: !active })}>
@@ -296,6 +299,16 @@ function CommandeMusique({ g }) {
               onChange={(e) => { const v = Number(e.target.value); setVolume(v); g.emit('host:musique', { volume: v }); }} />
             <span className="musique__valeur">{volume}</span>
           </label>
+          <div className="musique__morceaux" role="radiogroup" aria-label="Musique">
+            {MORCEAUX.map((c) => (
+              <button key={c.id} type="button" role="radio" aria-checked={choisi === c.id}
+                className={`musique__morceau${choisi === c.id ? ' is-choisi' : ''}`}
+                data-testid={`musique-morceau-${c.id}`}
+                onClick={() => g.emit('host:musique', { morceau: c.id })}>
+                {c.titre}
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
     </div>
