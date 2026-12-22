@@ -1568,6 +1568,34 @@ function BanqueCueillette({ contenu, catalogue, catalogueRate, moduleId, entetes
 // naviguer, et le nombre affiché est borné, en le DISANT.
 const PAYS_AFFICHES_MAX = 40;
 
+// LES PAGES D'UNE BASE (22/12). Avant : 40 lignes, le reste invisible.
+// Une ville ajoutée tombait au-delà : introuvable. Ici, on feuillette tout.
+function PagesDeBanque({ page, total, parPage, mot, testid, onPage }) {
+  const pages = Math.max(1, Math.ceil(total / parPage));
+  // Rien à feuilleter : on dit juste le compte.
+  if (pages === 1) {
+    return <p className="fhint" data-testid={testid}>{total} {mot} affiché{total > 1 ? 's' : ''}.</p>;
+  }
+  const de = page * parPage + 1;
+  const a = Math.min(total, (page + 1) * parPage);
+  return (
+    <div className="pages-banque" data-testid={testid}>
+      <button className="button button--quiet" type="button" disabled={page === 0}
+        data-testid={`${testid}-prec`} onClick={() => onPage(page - 1)}>
+        ← Précédents
+      </button>
+      <span className="fhint">{mot[0].toUpperCase()}{mot.slice(1)} {de} à {a} sur {total} · page {page + 1} sur {pages}</span>
+      <button className="button button--quiet" type="button" disabled={page >= pages - 1}
+        data-testid={`${testid}-suiv`} onClick={() => onPage(page + 1)}>
+        Suivants →
+      </button>
+    </div>
+  );
+}
+
+// La page tenue dans les bornes : un filtre peut réduire la liste sous elle.
+const pageBornee = (page, total, parPage) => Math.min(page, Math.max(0, Math.ceil(total / parPage) - 1));
+
 function BanqueFrontieres({ contenu, catalogue, catalogueRate, entetesHote, onChange }) {
   // TANT QUE LA BASE N'A PAS ÉTÉ MODÉRÉE, ON MONTRE CELLE QUE LE JEU JOUE : les
   // cent soixante-quinze du dépôt. La première modification l'écrit en entier
@@ -1578,6 +1606,9 @@ function BanqueFrontieres({ contenu, catalogue, catalogueRate, entetesHote, onCh
   const difficultes = catalogue?.difficultes?.length ? catalogue.difficultes : [1, 2, 3, 4];
   const [onglet, setOnglet] = useState('toutes');
   const [filtre, setFiltre] = useState('');
+  // La page vue. Revient à la première quand l'onglet ou le filtre change.
+  const [page, setPage] = useState(0);
+  useEffect(() => { setPage(0); }, [onglet, filtre]);
   const [depot, setDepot] = useState(null);   // { id, etat: 'envoi'|'ok'|'erreur', message, durable }
 
   // LES COMPTEURS SURVIVENT À TOUTE MODIFICATION DE LA BASE, exactement comme
@@ -1637,8 +1668,13 @@ function BanqueFrontieres({ contenu, catalogue, catalogueRate, entetesHote, onCh
     if (onglet !== 'toutes' && Number(p.difficulte) !== Number(onglet)) return false;
     return !q || `${p.nom} ${p.continent} ${p.frontaliers}`.toLowerCase().includes(q);
   });
-  const lignes = retenus.slice(0, PAYS_AFFICHES_MAX);
+  const pageVue = pageBornee(page, retenus.length, PAYS_AFFICHES_MAX);
+  const lignes = retenus.slice(pageVue * PAYS_AFFICHES_MAX, (pageVue + 1) * PAYS_AFFICHES_MAX);
   const compteDe = (d) => pays.filter((p) => Number(p.difficulte) === d).length;
+  const pages = (suffixe) => (
+    <PagesDeBanque page={pageVue} total={retenus.length} parPage={PAYS_AFFICHES_MAX} mot="pays"
+      testid={`frontieres-compte${suffixe}`} onPage={setPage} />
+  );
 
   return (
     <>
@@ -1673,13 +1709,8 @@ function BanqueFrontieres({ contenu, catalogue, catalogueRate, entetesHote, onCh
         <input className="input" type="text" value={filtre} aria-label="Filtrer la base de pays"
           placeholder="Filtrer par nom, continent ou pays frontalier"
           onChange={(e) => setFiltre(e.target.value)} />
-        {/* LE NOMBRE AFFICHÉ EST BORNÉ, ET ON LE DIT. Une liste tronquée en
-            silence ferait croire qu'un pays a disparu de la base. */}
-        <p className="fhint" data-testid="frontieres-compte">
-          {retenus.length > lignes.length
-            ? `${lignes.length} pays affichés sur ${retenus.length} — affine le filtre pour voir les autres.`
-            : `${retenus.length} pays affiché${retenus.length > 1 ? 's' : ''}.`}
-        </p>
+        {/* 40 pays par page ; les autres se feuillettent. */}
+        {pages('')}
         <div className="cmod cmod--images">
           {lignes.map(([p, i]) => (
             <div className="cmod__objet" key={p.id} data-testid="frontieres-ligne">
@@ -1754,14 +1785,17 @@ function BanqueFrontieres({ contenu, catalogue, catalogueRate, entetesHote, onCh
             </div>
           ))}
           {pays.length && !retenus.length ? <p className="fhint">Aucun pays ne correspond à ce filtre.</p> : null}
+          {retenus.length > PAYS_AFFICHES_MAX ? pages('-bas') : null}
           <button className="qadd" type="button" data-testid="frontieres-ajouter"
             onClick={() => {
               setFiltre('');
+              setPage(0);
               const d = onglet === 'toutes' ? difficultes[0] : Number(onglet);
-              poser([...pays, {
+              // EN TÊTE de la base : le nouveau pays apparaît en haut de la page 1.
+              poser([{
                 id: uid('pays'), nom: '', difficulte: d,
                 continent: '', longueur: '', largeur: '', frontaliers: '', initiale: '', src: '',
-              }]);
+              }, ...pays]);
             }}>
             <I.plus s={16} />
             <span>Ajouter un pays</span>
@@ -1893,6 +1927,9 @@ function BanqueCampement({ contenu, catalogue, catalogueRate, entetesHote, onCha
   const difficultes = catalogue?.difficultes?.length ? catalogue.difficultes : [1, 2, 3, 4];
   const [onglet, setOnglet] = useState('toutes');
   const [filtre, setFiltre] = useState('');
+  // La page vue. Revient à la première quand l'onglet ou le filtre change.
+  const [page, setPage] = useState(0);
+  useEffect(() => { setPage(0); }, [onglet, filtre]);
   const [depot, setDepot] = useState(null);   // { id, quoi, etat, message, durable }
 
   // LES COMPTEURS SURVIVENT À TOUTE MODIFICATION DE LA BASE (même raison que
@@ -1963,7 +2000,12 @@ function BanqueCampement({ contenu, catalogue, catalogueRate, entetesHote, onCha
     if (onglet !== 'toutes' && Number(v.difficulte) !== Number(onglet)) return false;
     return !q || `${v.ville} ${v.pays}`.toLowerCase().includes(q);
   });
-  const lignes = retenues.slice(0, VILLES_AFFICHEES_MAX);
+  const pageVue = pageBornee(page, retenues.length, VILLES_AFFICHEES_MAX);
+  const lignes = retenues.slice(pageVue * VILLES_AFFICHEES_MAX, (pageVue + 1) * VILLES_AFFICHEES_MAX);
+  const pages = (suffixe) => (
+    <PagesDeBanque page={pageVue} total={retenues.length} parPage={VILLES_AFFICHEES_MAX} mot="villes"
+      testid={`campement-compte${suffixe}`} onPage={setPage} />
+  );
   const compteDe = (d) => villes.filter((v) => Number(v.difficulte) === d).length;
   const positionOk = (v) => Number(v.x) >= 0 && Number(v.x) <= 1 && Number(v.y) >= 0 && Number(v.y) <= 1;
 
@@ -1999,12 +2041,8 @@ function BanqueCampement({ contenu, catalogue, catalogueRate, entetesHote, onCha
         <input className="input" type="text" value={filtre} aria-label="Filtrer la base de villes"
           placeholder="Filtrer par ville ou par pays"
           onChange={(e) => setFiltre(e.target.value)} />
-        {/* LE NOMBRE AFFICHÉ EST BORNÉ, ET ON LE DIT. */}
-        <p className="fhint" data-testid="campement-compte">
-          {retenues.length > lignes.length
-            ? `${lignes.length} villes affichées sur ${retenues.length} — affine le filtre pour voir les autres.`
-            : `${retenues.length} ville${retenues.length > 1 ? 's' : ''} affichée${retenues.length > 1 ? 's' : ''}.`}
-        </p>
+        {/* 40 villes par page ; les autres se feuillettent. */}
+        {pages('')}
         <div className="cmod cmod--images">
           {lignes.map((v) => (
             <div className="cmod__objet" key={v.id} data-testid="campement-ligne">
@@ -2085,11 +2123,14 @@ function BanqueCampement({ contenu, catalogue, catalogueRate, entetesHote, onCha
             </div>
           ))}
           {villes.length && !retenues.length ? <p className="fhint">Aucune ville ne correspond à ce filtre.</p> : null}
+          {retenues.length > VILLES_AFFICHEES_MAX ? pages('-bas') : null}
           <button className="qadd" type="button" data-testid="campement-ajouter"
             onClick={() => {
               setFiltre('');
+              setPage(0);
               const d = onglet === 'toutes' ? difficultes[0] : Number(onglet);
-              poser([...villes, { id: uid('ville'), ville: '', pays: '', difficulte: d, carte: '', reponse: '' }]);
+              // EN TÊTE de la base : la nouvelle ville apparaît en haut de la page 1.
+              poser([{ id: uid('ville'), ville: '', pays: '', difficulte: d, carte: '', reponse: '' }, ...villes]);
             }}>
             <I.plus s={16} />
             <span>Ajouter une ville</span>

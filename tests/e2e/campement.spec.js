@@ -322,7 +322,8 @@ test.describe('Campement', () => {
       // point rouge en (300, 100) sur 400 × 400 : le Studio doit le retrouver.
       await editeur.getByTestId('campement-ajouter').click();
       await expect(editeur.getByTestId('campement-ligne')).toHaveCount(3);
-      const nouvelle = editeur.getByTestId('campement-ligne').last();
+      // La ville ajoutée s'affiche EN TÊTE : on la voit sans la chercher.
+      const nouvelle = editeur.getByTestId('campement-ligne').first();
       await expect(nouvelle.getByTestId('campement-incomplete')).toContainText('Pas encore de cartes');
       await nouvelle.getByPlaceholder('La ville — ce que le joueur cherche').fill('Bourg-Neuf');
       await nouvelle.getByPlaceholder('Le pays, en français').fill('Néoland');
@@ -370,6 +371,44 @@ test.describe('Campement', () => {
       // ET LA CARTE RÉPONSE N'A PAS UNE ADRESSE DÉDUCTIBLE de la carte sans ville.
       expect(neuve?.reponse).toBeTruthy();
       expect(neuve?.reponse.split('?')[0]).not.toContain('-carte');
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  // AU-DELÀ DE 40 VILLES (22/12) — « on est limité à 40 pills affichées, quand
+  // on ajoute une ville on ne peut pas la retrouver ». On dépasse, on feuillette.
+  test('UNE BASE DE PLUS DE 40 VILLES SE FEUILLETTE, ET LA VILLE AJOUTÉE SE VOIT', async ({ browser }) => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    try {
+      await page.goto(`${BASE}/studio`);
+      await page.getByRole('article').filter({ hasText: JEU }).getByRole('button').first().click();
+      const editeur = page.getByTestId('studio-editeur');
+      await expect(editeur.getByTestId('campement-base')).toBeVisible();
+      const avant = await editeur.getByTestId('campement-ligne').count();
+      // Assez de villes pour dépasser une page de 40. Rien n'est enregistré.
+      const ajouter = editeur.getByTestId('campement-ajouter');
+      for (let k = avant; k < 44; k += 1) await ajouter.click();
+      await expect(editeur.getByTestId('campement-compte')).toContainText('Villes 1 à 40 sur 44');
+      await expect(editeur.getByTestId('campement-ligne')).toHaveCount(40);
+
+      // La 45e, nommée : elle est en tête de la page 1.
+      await ajouter.click();
+      const premiere = editeur.getByTestId('campement-ligne').first();
+      await premiere.getByPlaceholder('La ville — ce que le joueur cherche').fill('Dernière-Venue');
+      await expect(editeur.getByTestId('campement-ligne').first().getByPlaceholder('La ville — ce que le joueur cherche')).toHaveValue('Dernière-Venue');
+
+      // Page 2 : les cinq dernières, dont les deux villes de départ.
+      await editeur.getByTestId('campement-compte-suiv').click();
+      await expect(editeur.getByTestId('campement-compte')).toContainText('Villes 41 à 45 sur 45');
+      await expect(editeur.getByTestId('campement-ligne')).toHaveCount(5);
+      await expect(editeur.getByLabel('Ville de la ligne c054')).toBeVisible();
+      await expect(editeur.getByTestId('campement-compte-suiv')).toBeDisabled();
+
+      // On revient : page 1, la ville ajoutée toujours en tête.
+      await editeur.getByTestId('campement-compte-bas-prec').click();
+      await expect(editeur.getByTestId('campement-compte')).toContainText('Villes 1 à 40 sur 45');
     } finally {
       await ctx.close();
     }

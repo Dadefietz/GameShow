@@ -501,7 +501,10 @@
      page. Elle occupe maintenant la largeur, sur deux colonnes quand il y a la
      place, et c'est la page qui défile. */
   .cmod--images { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); align-items: start; }
-  .cmod--images > .qadd, .cmod--images > .fhint { grid-column: 1 / -1; }
+  .cmod--images > .qadd, .cmod--images > .fhint, .cmod--images > .pages-banque { grid-column: 1 / -1; }
+  /* Les pages d'une base : précédents, où l'on est, suivants, sur une ligne. */
+  .pages-banque { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3, 12px); flex-wrap: wrap; }
+  .pages-banque .fhint { margin: 0; }
   /* LE NOM ET LA COULEUR PARTAGENT UNE LIGNE. Quatre champs empilés faisaient une
      rangée de 228 px : deux cents rangées, quarante-cinq mille pixels, et une
      base qu'on ne parcourt plus. Les deux champs courts tiennent côte à côte. */
