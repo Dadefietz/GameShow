@@ -1,37 +1,37 @@
 {
   "clairiere": {
-    "secondes": 137.14285714285714,
+    "secondes": 134.4,
     "lufs": -18,
-    "pic": -2.9,
-    "raccord": 0.252,
-    "limiteur": 0
+    "pic": -2.4,
+    "raccord": 0.202,
+    "limiteur": 0.0201
   },
   "braises": {
-    "secondes": 140,
-    "lufs": -18,
-    "pic": -3,
-    "raccord": 1.443,
-    "limiteur": 0
-  },
-  "sentier": {
-    "secondes": 140,
+    "secondes": 138,
     "lufs": -18,
     "pic": -2.3,
-    "raccord": 0.089,
-    "limiteur": 0.009
+    "raccord": 2.552,
+    "limiteur": 0.0233
+  },
+  "sentier": {
+    "secondes": 137.14285714285714,
+    "lufs": -18,
+    "pic": -5.1,
+    "raccord": 0.92,
+    "limiteur": 0
   },
   "conte": {
-    "secondes": 136,
+    "secondes": 133.33333333333334,
     "lufs": -18,
-    "pic": -2.2,
-    "raccord": 0.226,
-    "limiteur": 0.0219
+    "pic": -2.1,
+    "raccord": 0.463,
+    "limiteur": 0.0222
   },
   "etoiles": {
-    "secondes": 135,
+    "secondes": 137.14285714285714,
     "lufs": -18,
-    "pic": -3.6,
-    "raccord": 0.506,
-    "limiteur": 0
+    "pic": -2.4,
+    "raccord": 0.222,
+    "limiteur": 0.0111
   }
 }

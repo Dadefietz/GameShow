@@ -39,11 +39,11 @@ export const MARGE_S = 1;       // design/audio — MARGE, la même pour tous
 // fraction d'échantillon dériverait à chaque tour. Les contrôles
 // (`tests/unit/musiques.test.js`) la recalculent depuis les partitions.
 export const MORCEAUX = [
-  { id: 'clairiere', titre: 'La Clairière', echantillons: 6048000 },
-  { id: 'sentier', titre: 'Le Sentier', echantillons: 6174000 },
-  { id: 'braises', titre: 'Les Braises', echantillons: 6174000 },
-  { id: 'conte', titre: 'Le Conte', echantillons: 5997600 },
-  { id: 'etoiles', titre: 'Sous les étoiles', echantillons: 5953500 },
+  { id: 'clairiere', titre: 'La Clairière', echantillons: 5927040 },
+  { id: 'sentier', titre: 'Le Sentier', echantillons: 6048000 },
+  { id: 'braises', titre: 'Les Braises', echantillons: 6085800 },
+  { id: 'conte', titre: 'Le Conte', echantillons: 5880000 },
+  { id: 'etoiles', titre: 'Sous les étoiles', echantillons: 6048000 },
   { id: 'feu-de-camp', titre: 'Feu de camp', echantillons: 5292000 },
 ].map((m) => ({ ...m, fichier: `/audio/${m.id}.mp3`, boucle: m.echantillons / 44100 }));
 

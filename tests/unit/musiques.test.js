@@ -10,7 +10,11 @@
 //   — chaque raccord est sans couture et chaque morceau sort au même volume perçu
 //     (mesures du rendu, `design/audio/partitions/rapport.json`) ;
 //   — les partitions s'écrivent sans faute (mesures pleines, barres justes), dans
-//     la tessiture des instruments, et le grillon se tait sur les mélodies ;
+//     la tessiture des instruments ;
+//   — elles restent CALMES (seconde écriture, 21/12 : « elles sont entêtantes.
+//     L'intent c'est chill et non aigu. Reposant. Donc plus de flûte, ni de
+//     notes trop aiguës ») : rien au-dessus du ré 5, ni flûte, ni célesta, ni
+//     grillon, et une mélodie qui se tait au moins une mesure sur trois ;
 //   — le serveur n'admet que les morceaux du catalogue ;
 //   — le lecteur joue la musique choisie, en boucle, et un clic plus récent
 //     l'emporte.
@@ -20,7 +24,7 @@ import path from 'node:path';
 import { MORCEAUX, MARGE_S, morceauVoulu, lecteurDeMusique } from '../../src/client/shared/musique.js';
 import { MORCEAUX_DE_MUSIQUE, morceauAdmis, MORCEAU_PAR_DEFAUT } from '../../src/server/musiques.js';
 import { MORCEAUX as PARTITIONS } from '../../design/audio/musiques.mjs';
-import { dureeDe, instantsDuGrillon, MARGE } from '../../design/audio/atelier.mjs';
+import { dureeDe, MARGE } from '../../design/audio/atelier.mjs';
 import { versMusicXml, lireVoix, INSTRUMENTS } from '../../design/audio/partition.mjs';
 import * as feuDeCamp from '../../design/audio/feu-de-camp.mjs';
 import { banquesPresentes, chargerBanque, plusProche } from '../../design/audio/echantillonneur.mjs';
@@ -111,27 +115,30 @@ const TESSITURES = {
 };
 
 // LES VOIX QUI CHANTENT, morceau par morceau — tenues ICI, indépendamment de ce
-// que chaque morceau déclare : le contrôle du grillon doit pouvoir contredire le
-// morceau. `[debut, fin)` : la plage de mesures où la voix est mélodie (le
-// pupitre de violons chante au pont des « Braises » et des « Étoiles », et
-// n'est ailleurs qu'une nappe).
+// que chaque morceau déclare. `[partie, voix]` : la main droite du piano est sa
+// première voix.
 const MELODIES = {
-  clairiere: { violon: [0, 64], flute: [0, 64] },
-  braises: { violoncelle: [0, 56], violons: [0, 32] },
-  sentier: { flute: [0, 56], violoncelle: [0, 56], celesta: [0, 56] },
-  conte: { alto: [0, 34], violons: [0, 34] },
-  etoiles: { celesta: [0, 36], violons: [12, 20] },
+  clairiere: [['violoncelle']],
+  braises: [['violoncelle']],
+  sentier: [['piano', 0]],
+  conte: [['alto']],
+  etoiles: [['piano', 0]],
 };
+const texteDe = (p, k = 0) => (Array.isArray(p.voix) ? p.voix[k].texte : p.voix);
 function mesuresChantees(m) {
   const r = new Set();
-  for (const [id, [de, a]] of Object.entries(MELODIES[m.id])) {
-    for (const e of lireVoix(m.parties[id].voix, { mesure: m.mesure }).evts) {
+  for (const [id, k] of MELODIES[m.id]) {
+    for (const e of lireVoix(texteDe(m.parties[id], k), { mesure: m.mesure }).evts) {
       if (e.marque || !e.notes.length) continue;
-      for (let x = Math.floor(e.t / m.mesure); x < Math.ceil((e.t + e.d) / m.mesure); x += 1) if (x >= de && x < a) r.add(x);
+      for (let x = Math.floor(e.t / m.mesure); x < Math.ceil((e.t + e.d) / m.mesure); x += 1) r.add(x);
     }
   }
   return r;
 }
+
+// LE PLAFOND : le ré 5. Au-dessus, la musique passe devant la voix de
+// l'animateur et fatigue l'oreille au bout d'une heure de jeu.
+const PLAFOND = 74;
 
 describe('les partitions', () => {
   for (const m of PARTITIONS) {
@@ -158,34 +165,36 @@ describe('les partitions', () => {
         }
       });
 
-      it('le grillon chante juste, sur la boucle, et jamais sur une mélodie', () => {
-        const cadre = dureeDe(m);
-        const t = instantsDuGrillon(m, cadre);
-        expect(t.length, 'le grillon ne chante plus du tout').toBeGreaterThan(0);
-        expect(m.gamme, `le grillon hors de la gamme : ${m.grillon.midi}`).toContain(m.grillon.midi % 12);
-        expect((m.mesure * m.mesures) % m.grillon.periode, 'la période ne divise pas la boucle').toBe(0);
-        const melodie = mesuresChantees(m);
-        expect(melodie.size, 'aucune mesure de mélodie : le contrôle ne garderait rien').toBeGreaterThan(0);
-        for (const x of t) {
-          expect(melodie.has(Math.floor(x / (cadre.croche * m.mesure))), `${m.id} : le grillon chante à ${x.toFixed(2)} s, sur la mélodie`).toBe(false);
+      it('reste calme : rien au-dessus du ré 5, ni flûte, ni célesta, ni grillon', () => {
+        expect(m.grillon, `${m.id} : le grillon chante dans l'aigu`).toBeFalsy();
+        for (const [id, p] of Object.entries(m.parties)) {
+          expect(['flute', 'celesta'], `${m.id}/${id} : un instrument aigu`).not.toContain(p.instrument);
+          const voix = Array.isArray(p.voix) ? p.voix : [{ texte: p.voix }];
+          for (const v of voix) {
+            for (const e of lireVoix(v.texte, { mesure: m.mesure }).evts) {
+              for (const h of e.notes || []) expect(h, `${m.id}/${id} : ${h}, au-dessus du ré 5`).toBeLessThanOrEqual(PLAFOND);
+            }
+          }
         }
       });
 
-      it('respire : la mélodie se tait au moins une mesure sur six — la voix de l’animateur a sa place', () => {
-        expect(mesuresChantees(m).size / m.mesures).toBeLessThanOrEqual(5 / 6);
+      it('respire : la mélodie se tait au moins une mesure sur trois — rien qui entête', () => {
+        const chantees = mesuresChantees(m).size;
+        expect(chantees, 'aucune mélodie : le contrôle ne garderait rien').toBeGreaterThan(0);
+        expect(chantees / m.mesures).toBeLessThanOrEqual(2 / 3);
       });
     });
   }
 
   // Le décodage des 55 prises (95 Mo par ffmpeg) dépasse les cinq secondes par
   // défaut — voir le même délai dans `musique.test.js`.
-  it.skipIf(!banquesPresentes())('la harpe et la flûte enregistrées ont un échantillon à moins de deux demi-tons de chaque note', { timeout: 60_000 }, () => {
+  it.skipIf(!banquesPresentes())('la harpe enregistrée a un échantillon à moins de deux demi-tons de chaque note', { timeout: 60_000 }, () => {
     for (const m of PARTITIONS) {
       for (const [id, p] of Object.entries(m.parties)) {
         const banque = INSTRUMENTS[p.instrument].echantillon;
         if (!banque) continue;
         const b = chargerBanque(banque);
-        for (const e of lireVoix(p.voix, { mesure: m.mesure }).evts) {
+        for (const e of lireVoix(texteDe(p), { mesure: m.mesure }).evts) {
           for (const h of e.notes || []) {
             expect(Math.abs(plusProche(b, h).midi - h), `${m.id}/${id} ${h}`).toBeLessThanOrEqual(2.1);
           }
